@@ -41,11 +41,17 @@ public class DataBlockCache implements AutoCloseable {
   private final Set<String> _columnDictIdLoaded = new HashSet<>();
   private final Map<FieldSpec.DataType, Set<String>> _columnValueLoaded = new EnumMap<>(FieldSpec.DataType.class);
   private final Set<String> _columnNumValuesLoaded = new HashSet<>();
+  private final Set<String> _columnHash32Loaded = new HashSet<>();
+  private final Set<String> _columnHash64Loaded = new HashSet<>();
+  private final Set<String> _columnHash128Loaded = new HashSet<>();
 
   // Buffer for data
   private final Map<String, Object> _dictIdsMap = new HashMap<>();
   private final Map<FieldSpec.DataType, Map<String, Object>> _valuesMap = new HashMap<>();
   private final Map<String, int[]> _numValuesMap = new HashMap<>();
+  private final Map<String, int[]> _hash32ValuesMap = new HashMap<>();
+  private final Map<String, long[]> _hash64ValuesMap = new HashMap<>();
+  private final Map<String, long[][]> _hash128ValuesMap = new HashMap<>();
 
   private int[] _docIds;
   private int _length;
@@ -67,6 +73,9 @@ public class DataBlockCache implements AutoCloseable {
       _dictIdsMap.clear();
       _valuesMap.clear();
       _numValuesMap.clear();
+      _hash32ValuesMap.clear();
+      _hash64ValuesMap.clear();
+      _hash128ValuesMap.clear();
     }
     _length = length;
     _columnDictIdLoaded.clear();
@@ -74,6 +83,9 @@ public class DataBlockCache implements AutoCloseable {
       columns.clear();
     }
     _columnNumValuesLoaded.clear();
+    _columnHash32Loaded.clear();
+    _columnHash64Loaded.clear();
+    _columnHash128Loaded.clear();
   }
 
   /**
@@ -243,23 +255,38 @@ public class DataBlockCache implements AutoCloseable {
   }
 
   public int[] get32BitsMurmur3HashValuesForSVColumn(String column) {
-    // TODO: This is not cached
-    int[] hashValues = new int[_length];
-    _dataFetcher.fetch32BitsMurmur3HashValues(column, _docIds, _length, hashValues);
+    int[] hashValues = _hash32ValuesMap.get(column);
+    if (_columnHash32Loaded.add(column)) {
+      if (hashValues == null) {
+        hashValues = new int[_length];
+        _hash32ValuesMap.put(column, hashValues);
+      }
+      _dataFetcher.fetch32BitsMurmur3HashValues(column, _docIds, _length, hashValues);
+    }
     return hashValues;
   }
 
   public long[] get64BitsMurmur3HashValuesForSVColumn(String column) {
-    // TODO: This is not cached
-    long[] hashValues = new long[_length];
-    _dataFetcher.fetch64BitsMurmur3HashValues(column, _docIds, _length, hashValues);
+    long[] hashValues = _hash64ValuesMap.get(column);
+    if (_columnHash64Loaded.add(column)) {
+      if (hashValues == null) {
+        hashValues = new long[_length];
+        _hash64ValuesMap.put(column, hashValues);
+      }
+      _dataFetcher.fetch64BitsMurmur3HashValues(column, _docIds, _length, hashValues);
+    }
     return hashValues;
   }
 
   public long[][] get128BitsMurmur3HashValuesForSVColumn(String column) {
-    // TODO: This is not cached
-    long[][] hashValues = new long[_length][];
-    _dataFetcher.fetch128BitsMurmur3HashValues(column, _docIds, _length, hashValues);
+    long[][] hashValues = _hash128ValuesMap.get(column);
+    if (_columnHash128Loaded.add(column)) {
+      if (hashValues == null) {
+        hashValues = new long[_length][];
+        _hash128ValuesMap.put(column, hashValues);
+      }
+      _dataFetcher.fetch128BitsMurmur3HashValues(column, _docIds, _length, hashValues);
+    }
     return hashValues;
   }
 

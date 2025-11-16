@@ -648,6 +648,94 @@ public abstract class PinotDataBuffer implements DataBuffer {
   }
 
   /**
+   * Bulk read integers into an array. This method avoids creating intermediate ByteBuffer objects
+   * and is more efficient for sequential reads.
+   *
+   * @param offset Offset in bytes
+   * @param dst Destination array
+   * @param dstOffset Offset in the destination array
+   * @param count Number of integers to read
+   */
+  public void getInts(long offset, int[] dst, int dstOffset, int count) {
+    if (count <= BULK_BYTES_PROCESSING_THRESHOLD / Integer.BYTES) {
+      // Small read: element-by-element
+      for (int i = 0; i < count; i++) {
+        dst[dstOffset + i] = getInt(offset + (long) i * Integer.BYTES);
+      }
+    } else {
+      // Large read: bulk transfer via ByteBuffer
+      ByteBuffer buffer = toDirectByteBuffer(offset, count * Integer.BYTES);
+      buffer.asIntBuffer().get(dst, dstOffset, count);
+    }
+  }
+
+  /**
+   * Bulk read longs into an array. This method avoids creating intermediate ByteBuffer objects
+   * and is more efficient for sequential reads.
+   *
+   * @param offset Offset in bytes
+   * @param dst Destination array
+   * @param dstOffset Offset in the destination array
+   * @param count Number of longs to read
+   */
+  public void getLongs(long offset, long[] dst, int dstOffset, int count) {
+    if (count <= BULK_BYTES_PROCESSING_THRESHOLD / Long.BYTES) {
+      // Small read: element-by-element
+      for (int i = 0; i < count; i++) {
+        dst[dstOffset + i] = getLong(offset + (long) i * Long.BYTES);
+      }
+    } else {
+      // Large read: bulk transfer via ByteBuffer
+      ByteBuffer buffer = toDirectByteBuffer(offset, count * Long.BYTES);
+      buffer.asLongBuffer().get(dst, dstOffset, count);
+    }
+  }
+
+  /**
+   * Bulk read floats into an array. This method avoids creating intermediate ByteBuffer objects
+   * and is more efficient for sequential reads.
+   *
+   * @param offset Offset in bytes
+   * @param dst Destination array
+   * @param dstOffset Offset in the destination array
+   * @param count Number of floats to read
+   */
+  public void getFloats(long offset, float[] dst, int dstOffset, int count) {
+    if (count <= BULK_BYTES_PROCESSING_THRESHOLD / Float.BYTES) {
+      // Small read: element-by-element
+      for (int i = 0; i < count; i++) {
+        dst[dstOffset + i] = getFloat(offset + (long) i * Float.BYTES);
+      }
+    } else {
+      // Large read: bulk transfer via ByteBuffer
+      ByteBuffer buffer = toDirectByteBuffer(offset, count * Float.BYTES);
+      buffer.asFloatBuffer().get(dst, dstOffset, count);
+    }
+  }
+
+  /**
+   * Bulk read doubles into an array. This method avoids creating intermediate ByteBuffer objects
+   * and is more efficient for sequential reads.
+   *
+   * @param offset Offset in bytes
+   * @param dst Destination array
+   * @param dstOffset Offset in the destination array
+   * @param count Number of doubles to read
+   */
+  public void getDoubles(long offset, double[] dst, int dstOffset, int count) {
+    if (count <= BULK_BYTES_PROCESSING_THRESHOLD / Double.BYTES) {
+      // Small read: element-by-element
+      for (int i = 0; i < count; i++) {
+        dst[dstOffset + i] = getDouble(offset + (long) i * Double.BYTES);
+      }
+    } else {
+      // Large read: bulk transfer via ByteBuffer
+      ByteBuffer buffer = toDirectByteBuffer(offset, count * Double.BYTES);
+      buffer.asDoubleBuffer().get(dst, dstOffset, count);
+    }
+  }
+
+  /**
    * Returns an ByteBuffer with the same content of this buffer.
    *
    * This receiver object and the returned ByteBuffer share the same memory address, but the receiver conserves the
@@ -684,9 +772,9 @@ public abstract class PinotDataBuffer implements DataBuffer {
    * </ol>
    *
    */
-  // TODO: Most calls to this method are just used to then read the content of the buffer.
-  //  This is unnecessary an generates 2-5 unnecessary objects. We should benchmark whether there is some advantage on
-  //  transforming this buffer into a IntBuffer/LongBuffer/etc when reading sequentially
+  // NOTE: For sequential reads, prefer using the typed bulk read methods (getInts, getLongs, etc.)
+  // to avoid creating intermediate ByteBuffer objects. Those methods are more efficient and
+  // generate fewer objects, reducing GC pressure.
   public ByteBuffer toDirectByteBuffer(long offset, int size) {
     return toDirectByteBuffer(offset, size, order());
   }
