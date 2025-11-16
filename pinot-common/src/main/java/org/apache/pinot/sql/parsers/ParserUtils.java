@@ -20,6 +20,7 @@ package org.apache.pinot.sql.parsers;
 
 import java.util.List;
 import org.apache.pinot.common.request.Expression;
+import org.apache.pinot.common.security.EnhancedSqlSanitizer;
 
 
 public class ParserUtils {
@@ -42,22 +43,13 @@ public class ParserUtils {
   /**
    * Sanitize the sql string for parsing by normalizing whitespace
    * which is likely to cause performance issues with regex parsing.
+   * Also performs enhanced security checks to prevent SQL injection.
    * @param sql string to sanitize
    * @return sanitized sql string
    */
   public static String sanitizeSql(String sql) {
-
-    // 1. Remove trailing whitespaces
-
-    int endIndex = sql.length() - 1;
-    while (endIndex >= 0 && Character.isWhitespace(sql.charAt(endIndex))) {
-      endIndex--;
-    }
-    sql = sql.substring(0, endIndex + 1);
-
-    // Likewise extend for other improvements
-
-    return sql;
+    // Use enhanced sanitizer with comprehensive injection prevention
+    return EnhancedSqlSanitizer.sanitizeSql(sql);
   }
 
   private static void validateJsonExtractScalarFunction(List<Expression> operands) {

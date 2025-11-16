@@ -25,7 +25,6 @@ import org.mindrot.jbcrypt.BCrypt;
 public class BcryptUtils {
 
   private static final int DEFAULT_LOG_ROUNDS = 10;
-  private static String _bcryptPassword = null;
 
   private BcryptUtils() {
   }
@@ -35,8 +34,8 @@ public class BcryptUtils {
   }
 
   public static String encrypt(String password, int saltLogRounds) {
-    _bcryptPassword = BCrypt.hashpw(password, BCrypt.gensalt(saltLogRounds));
-    return _bcryptPassword;
+    // Fixed: Don't store password in static variable (security issue)
+    return BCrypt.hashpw(password, BCrypt.gensalt(saltLogRounds));
   }
 
   public static boolean checkpw(String password, String encryptedPassword) {
