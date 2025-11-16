@@ -275,6 +275,13 @@ public class BrokerMeter implements AbstractMetrics.Meter {
   public static final BrokerMeter AUDIT_REQUEST_PAYLOAD_TRUNCATED = create("AUDIT_REQUEST_PAYLOAD_TRUNCATED",
       "count", true);
 
+  // Cache metrics
+  public static final BrokerMeter QUERY_RESULT_CACHE_HIT = create("QUERY_RESULT_CACHE_HIT", "cache", true);
+  public static final BrokerMeter QUERY_RESULT_CACHE_MISS = create("QUERY_RESULT_CACHE_MISS", "cache", true);
+  public static final BrokerMeter QUERY_RESULT_CACHE_EVICTION = create("QUERY_RESULT_CACHE_EVICTION", "cache", true);
+  public static final BrokerMeter METADATA_CACHE_HIT = create("METADATA_CACHE_HIT", "cache", true);
+  public static final BrokerMeter METADATA_CACHE_MISS = create("METADATA_CACHE_MISS", "cache", true);
+
   private static final Map<QueryErrorCode, BrokerMeter> QUERY_ERROR_CODE_METER_MAP;
 
   // Iterate through all query error codes from QueryErrorCode.getAllValues() and create a metric for each

@@ -106,7 +106,13 @@ public enum BrokerGauge implements AbstractMetrics.Gauge {
   GRPC_TOTAL_MAX_DIRECT_MEMORY("bytes", true),
   /// Exports the total amount of direct memory allocated by the shaded Netty code used by gRPC
   /// It is basically an adaptor for io.grpc.netty.shaded.io.netty.util.internal.PlatformDependent.usedDirectMemory()
-  GRPC_TOTAL_USED_DIRECT_MEMORY("bytes", true);
+  GRPC_TOTAL_USED_DIRECT_MEMORY("bytes", true),
+
+  // Cache gauges
+  QUERY_RESULT_CACHE_SIZE("entries", true),
+  QUERY_RESULT_CACHE_SIZE_BYTES("bytes", true),
+  QUERY_RESULT_CACHE_HIT_RATE("percent", true),
+  METADATA_CACHE_SIZE("entries", true);
 
   private final String _brokerGaugeName;
   private final String _unit;

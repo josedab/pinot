@@ -245,7 +245,12 @@ public enum ServerMeter implements AbstractMetrics.Meter {
 
   TRANSFORMATION_ERROR_COUNT("rows", false),
   DROPPED_RECORD_COUNT("rows", false),
-  CORRUPTED_RECORD_COUNT("rows", false);
+  CORRUPTED_RECORD_COUNT("rows", false),
+
+  // Segment cache metrics
+  SEGMENT_CACHE_HIT("cache", true),
+  SEGMENT_CACHE_MISS("cache", true),
+  SEGMENT_CACHE_EVICTION("cache", true);
 
   private final String _meterName;
   private final String _unit;
