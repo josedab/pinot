@@ -1,0 +1,38 @@
+stateDiagram-v2
+    [*] --> Creating: Build Segment
+
+    Creating --> Uploading: Upload to Controller
+    Uploading --> Stored: Save to Deep Storage
+
+    Stored --> Assigned: Controller Assigns
+    Assigned --> Downloading: Server Downloads
+
+    Downloading --> Loading: Decompress & Validate
+    Loading --> ONLINE: Segment Ready
+
+    ONLINE --> ONLINE: Serving Queries
+
+    ONLINE --> Rebalancing: Cluster Change
+    Rebalancing --> Downloading: Reassigned
+
+    ONLINE --> Dropping: Delete Table/Retention
+    Dropping --> [*]
+
+    Creating --> ERROR: Build Failed
+    Uploading --> ERROR: Upload Failed
+    Downloading --> ERROR: Download Failed
+    Loading --> ERROR: Load Failed
+
+    ERROR --> Creating: Retry
+    ERROR --> [*]: Give Up
+
+    note right of ONLINE
+        Segment is queryable
+        Using MMAP or off-heap
+        Indexes available
+    end note
+
+    note right of Creating
+        Batch: Hadoop/Spark job
+        Realtime: In-memory commit
+    end note

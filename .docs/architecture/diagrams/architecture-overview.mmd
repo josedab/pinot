@@ -1,0 +1,37 @@
+graph TB
+    Client[Client Application]
+    Broker[Broker<br/>Query Router]
+    Server[Server<br/>Data & Execution]
+    Controller[Controller<br/>Metadata Manager]
+    Minion[Minion<br/>Background Tasks]
+    ZK[ZooKeeper<br/>Coordination]
+    Kafka[Kafka/Kinesis<br/>Streaming]
+    Storage[Deep Storage<br/>S3/HDFS/NFS]
+
+    Client -->|SQL Query| Broker
+    Broker -->|Scatter Query| Server
+    Server -->|Partial Results| Broker
+    Broker -->|Final Result| Client
+
+    Controller -->|Manage Metadata| ZK
+    Broker -->|Read State| ZK
+    Server -->|Update State| ZK
+    Minion -->|Read Tasks| ZK
+
+    Server -->|Consume Stream| Kafka
+    Server -->|Store Segments| Storage
+    Minion -->|Process Segments| Storage
+    Controller -->|Manage Segments| Storage
+
+    Controller -.->|Monitor| Server
+    Controller -.->|Monitor| Broker
+    Controller -.->|Schedule| Minion
+
+    style Client fill:#e1f5ff
+    style Broker fill:#fff4e1
+    style Server fill:#e7f5e1
+    style Controller fill:#f5e1e7
+    style Minion fill:#f0e1f5
+    style ZK fill:#fef5e1
+    style Kafka fill:#e1f5f0
+    style Storage fill:#f5f5f5

@@ -1,0 +1,42 @@
+sequenceDiagram
+    participant Client
+    participant Broker
+    participant Server1
+    participant Server2
+    participant ZooKeeper
+
+    Client->>Broker: SQL Query
+    activate Broker
+
+    Broker->>Broker: Parse SQL<br/>(Calcite)
+    Broker->>Broker: Optimize Query
+    Broker->>ZooKeeper: Get Routing Table
+    ZooKeeper-->>Broker: Server→Segments Map
+
+    par Scatter to Servers
+        Broker->>Server1: BrokerRequest<br/>[seg1, seg2, seg3]
+        activate Server1
+        Broker->>Server2: BrokerRequest<br/>[seg4, seg5, seg6]
+        activate Server2
+    end
+
+    par Execute on Servers
+        Server1->>Server1: Load Segments
+        Server1->>Server1: Apply Filters
+        Server1->>Server1: Aggregate Results
+        Server2->>Server2: Load Segments
+        Server2->>Server2: Apply Filters
+        Server2->>Server2: Aggregate Results
+    end
+
+    par Return Results
+        Server1-->>Broker: Partial Result<br/>(DataTable)
+        deactivate Server1
+        Server2-->>Broker: Partial Result<br/>(DataTable)
+        deactivate Server2
+    end
+
+    Broker->>Broker: Merge Results
+    Broker->>Broker: Apply LIMIT/ORDER BY
+    Broker-->>Client: Final Result (JSON)
+    deactivate Broker

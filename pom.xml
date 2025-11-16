@@ -3002,4 +3002,68 @@
       </plugin>
     </plugins>
   </reporting>
+
+  <!-- Test execution profiles for developer experience improvements (RFC-0003) -->
+  <profiles>
+    <!-- Profile to run only fast tests (<100ms) for quick feedback -->
+    <profile>
+      <id>fast-tests</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <groups>org.apache.pinot.test.FastTest</groups>
+              <excludedGroups>org.apache.pinot.test.FlakyTest</excludedGroups>
+              <parallel>methods</parallel>
+              <threadCount>4</threadCount>
+              <reuseForks>true</reuseForks>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Profile to run integration tests (requires cluster) -->
+    <profile>
+      <id>integration-tests</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <configuration>
+              <groups>org.apache.pinot.test.IntegrationTest</groups>
+              <excludedGroups>org.apache.pinot.test.FlakyTest</excludedGroups>
+            </configuration>
+            <executions>
+              <execution>
+                <goals>
+                  <goal>integration-test</goal>
+                  <goal>verify</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Profile to run all tests including flaky ones (for debugging) -->
+    <profile>
+      <id>all-tests</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <!-- No groups filter - run all tests -->
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

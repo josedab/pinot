@@ -1,0 +1,87 @@
+# Apache Pinot Development Dockerfile
+# This Dockerfile is optimized for local development and testing
+#
+# Build: docker build -f docker/Dockerfile.dev -t pinot:dev .
+# Run: docker run -p 9000:9000 pinot:dev StartController
+
+FROM eclipse-temurin:11-jdk
+
+LABEL maintainer="Apache Pinot <dev@pinot.apache.org>"
+LABEL description="Apache Pinot Development Image"
+
+# Install dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    curl \
+    vim \
+    less \
+    netcat-openbsd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create pinot user and directories
+RUN groupadd -r pinot && \
+    useradd -r -g pinot -u 1000 pinot && \
+    mkdir -p /opt/pinot /tmp/pinot-controller /tmp/pinot-broker /tmp/pinot-server /tmp/pinot-minion && \
+    chown -R pinot:pinot /opt/pinot /tmp/pinot-*
+
+WORKDIR /opt/pinot
+
+# Copy distribution
+# Assumes you've built the project with: mvn clean install -DskipTests -Pfast-dev
+COPY --chown=pinot:pinot pinot-distribution/target/apache-pinot-*-bin/apache-pinot-*-bin/ /opt/pinot/
+
+# Environment variables
+ENV PINOT_HOME=/opt/pinot
+ENV PATH=$PATH:$PINOT_HOME/bin
+ENV JAVA_OPTS="-Xms512M -Xmx1G -XX:+UseG1GC"
+
+# Create config directory
+RUN mkdir -p /opt/pinot/config
+
+# Default ZooKeeper connection
+ENV ZOOKEEPER_CONNECT=zookeeper:2181
+
+# Expose ports
+# 9000: Controller
+# 8099: Broker
+# 8098: Server
+# 9514: Minion
+EXPOSE 9000 8099 8098 9514
+
+USER pinot
+
+# Health check script
+COPY --chown=pinot:pinot <<'EOF' /opt/pinot/healthcheck.sh
+#!/bin/bash
+set -e
+
+COMPONENT=$1
+PORT=${2:-9000}
+
+case $COMPONENT in
+  controller)
+    curl -f http://localhost:9000/health || exit 1
+    ;;
+  broker)
+    curl -f http://localhost:8099/health || exit 1
+    ;;
+  server)
+    curl -f http://localhost:8098/health || exit 1
+    ;;
+  minion)
+    curl -f http://localhost:9514/health || exit 1
+    ;;
+  *)
+    echo "Unknown component: $COMPONENT"
+    exit 1
+    ;;
+esac
+EOF
+
+RUN chmod +x /opt/pinot/healthcheck.sh
+
+# Entrypoint that allows running different Pinot components
+ENTRYPOINT ["/bin/bash", "-c"]
+
+# Default command (can be overridden)
+CMD ["bin/pinot-admin.sh StartController -zkAddress ${ZOOKEEPER_CONNECT}"]
